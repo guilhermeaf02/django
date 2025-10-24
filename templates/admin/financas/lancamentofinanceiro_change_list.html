@@ -1,0 +1,89 @@
+{% extends "admin/change_list.html" %}
+{% load static %}
+{% block result_list %}
+  {{ block.super }}
+  <style>
+    .admin-chart-row{
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: stretch;
+      margin: 12px 0 18px 0;
+    }
+    .admin-chart-card{
+      background: var(--body-bg);
+      border: 1px solid var(--hairline-color, #2b2b2b);
+      border-radius: 8px;
+      padding: 16px;
+
+      /* ✅ controla a largura do cartão do gráfico */
+      flex: 0 0 40%;     /* 40% da área de conteúdo */
+      max-width: 40%;
+      min-width: 320px;  /* evita ficar pequeno demais */
+    }
+    /* ✅ controla a altura real do gráfico */
+    .admin-chart-card canvas{
+      width: 100% !important;
+      height: 260px !important; /* ajuste a gosto (200–320) */
+      display: block;
+    }
+  </style>
+
+
+  <div class="admin-chart-row">
+    <div class="admin-chart-card">
+      <h3 style="margin:0 0 10px 0;">Totais por Conta — Créditos × Débitos</h3>
+      <canvas id="graficoContas"></canvas>
+    </div>
+  </div>
+{% endblock %}
+
+{% block extrahead %}
+  {{ block.super }}
+  <!-- Chart.js (CDN). Se quiser, sirva via static e remova o crossorigin. -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js" crossorigin="anonymous"></script>
+{% endblock %}
+
+{% block footer %}
+  {{ block.super }}
+  <script>
+    (function () {
+      const qs = "{{ request.GET.urlencode|escapejs }}";  // preserva filtros e busca
+      const url = "{% url 'admin:financas_lancamentofinanceiro_char_data' %}" + (qs ? "?" + qs : "");
+
+      fetch(url, {credentials: 'same-origin'})
+        .then(r => r.json())
+        .then(data => {
+          const ctx = document.getElementById('graficoContas').getContext('2d');
+          const labels = data.labels || [];
+          const creditos = (data.datasets && data.datasets.creditos) || [];
+          const debitos  = (data.datasets && data.datasets.debitos)  || [];
+
+          new Chart(ctx, {
+            type: 'bar',
+            data: {
+              labels: labels,
+              datasets: [
+                { label: 'Créditos', data: creditos, backgroundColor: '#2ecc71' },
+                { label: 'Débitos',  data: debitos,  backgroundColor: '#e74c3c' },
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true }
+              },
+              plugins: {
+                legend: { position: 'top' },
+                title:  { display: false }
+              }
+            }
+          });
+        })
+        .catch(err => {
+          console.error("Erro ao carregar dados do gráfico:", err);
+        });
+    })();
+  </script>
+{% endblock %}

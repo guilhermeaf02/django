@@ -1,0 +1,12 @@
+{% extends "admin/change_list.html" %}
+{% load admin_urls %}
+
+{% block object-tools-items %}
+  <li>
+    <a class="button"
+       href="{% url 'admin:financas_categoria_gerar_pdf_list' %}?{{ request.GET.urlencode }}">
+      📄 Gerar PDF
+    </a>
+  </li>
+  {{ block.super }}  {# mantém o botão Add do Django #}
+{% endblock %}
